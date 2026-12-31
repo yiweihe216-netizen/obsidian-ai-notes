@@ -1,0 +1,17 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const script=fs.readFileSync(path.join(__dirname,'../../.obsidian/plugins/rixinyueyi-v3/core.js'),'utf8');
+const RX=vm.runInNewContext(script+'\nRX');
+const orig=RX.template('2026-12-31').replace('## 自由记录\n\n','## 自由记录\n\n保留原始思想\n\n');
+test('空白模板无假数据',()=>{assert.equal(RX.tasks(orig).length,0);assert.equal(RX.metrics(orig).weight,null);assert.equal(RX.metrics(orig).expenses.length,0);});
+test('新增定时及无时间任务',()=>{let s=RX.addTask(orig,'学习','09:00');s=RX.addTask(s,'联系客户','');const t=RX.tasks(s);assert.equal(t.length,2);assert.equal(t[0].time,'09:00');assert.equal(t[1].time,'');assert.ok(s.includes('保留原始思想'));});
+test('勾选及改时间名称',()=>{let s=RX.addTask(orig,'学习','09:00');s=RX.editTask(s,RX.tasks(s)[0],'复习','12:30',true);let t=RX.tasks(s)[0];assert.equal(t.name,'复习');assert.equal(t.time,'12:30');assert.equal(t.done,true);});
+test('冲突不覆盖更新',()=>{const s=RX.addTask(orig,'A','');const t=RX.tasks(s)[0];const newer=RX.editTask(s,t,'B','',false);assert.throws(()=>RX.editTask(newer,t,'C','',true),/已变更/);});
+test('非法时间和空任务被拒绝',()=>{assert.throws(()=>RX.addTask(orig,'学习','24:00'));assert.throws(()=>RX.addTask(orig,'',''));});
+test('逐笔记账按整数分累计',()=>{let s=RX.addExpense(orig,'午餐','0.10');s=RX.addExpense(s,'晚餐','0.20');assert.equal(RX.metrics(s).expenses.reduce((a,e)=>a+e.cents,0),30);assert.ok(s.includes('保留原始思想'));});
+test('无效金额拒绝，原始内容不变',()=>{for(const n of ['-2','0','1.234','abc','1e4'])assert.throws(()=>RX.addExpense(orig,'a',n));});
+test('体重多次记录保留原始且取末次',()=>{let s=RX.setWeight(orig,'65.2');s=RX.setWeight(s,'65.1');assert.equal(RX.metrics(s).weight,65.1);assert.ok(s.includes('65.2 kg'));assert.throws(()=>RX.setWeight(s,'0'));});
+test('缺失或重复标题拒绝写入',()=>{assert.throws(()=>RX.addTask('# none','a',''));assert.throws(()=>RX.addTask(orig+'\n## 今日任务\n','a',''));});
+test('CRLF保留',()=>{const source=orig.replaceAll('\n','\r\n');const result=RX.addTask(source,'a','');assert.ok(result.includes('\r\n'));assert.equal(result.replaceAll('\r\n','').includes('\n'),false);});
+test('自由记录里的任务不误读',()=>{const s=orig.replace('保留原始思想','- [ ] 06:00 自由文本任务');assert.equal(RX.tasks(s).length,0);});
+test('无效数据计数且不当作零',()=>{const s=orig+'- 支出：未知\n';assert.equal(RX.metrics(s).invalid,1);assert.equal(RX.metrics(s).expenses.length,0);});
+test('本地日历日期格式',()=>{assert.equal(RX.dateLocal(new Date(2026,11,31,23,59)),'2026-12-31');});

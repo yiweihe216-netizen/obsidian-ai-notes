@@ -1,0 +1,26 @@
+# Public template only. Do not push a live personal vault.
+日记/*
+!日记/说明.md
+学科笔记/*
+!学科笔记/说明.md
+智能体工作区/**/*
+!智能体工作区/**/
+!智能体工作区/**/索引.md
+!智能体工作区/**/说明.md
+!智能体工作区/长期问题/当前实践.md
+!智能体工作区/数据统计/处理状态.json
+系统/运行日志/*
+!系统/运行日志/说明.md
+.obsidian/workspace*
+.obsidian/plugins/*/data.json
+.obsidian/plugins/*
+!.obsidian/plugins/rixinyueyi-v3/
+.obsidian/snippets/*
+.trash/
+.stfolder/
+.stversions/
+.env
+.env.*
+*.pem
+*.key
+*.log
